@@ -13,10 +13,13 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
     "@valoric/tokens": "workspace:*",
+    "@unocss/core": "66.7.5",
+    "@unocss/preset-mini": "66.7.5",
     "unocss": "^66.7.5"
   }
 }

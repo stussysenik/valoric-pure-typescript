@@ -57,6 +57,12 @@ importers:
 
   packages/css:
     dependencies:
+      '@unocss/core':
+        specifier: 66.7.5
+        version: 66.7.5
+      '@unocss/preset-mini':
+        specifier: 66.7.5
+        version: 66.7.5
       '@valoric/tokens':
         specifier: workspace:*
         version: link:../tokens
