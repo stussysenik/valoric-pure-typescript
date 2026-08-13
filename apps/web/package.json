@@ -1,0 +1,22 @@
+{
+  "name": "@valoric/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@valoric/core": "workspace:*",
+    "@valoric/css": "workspace:*",
+    "@valoric/kernel": "workspace:*",
+    "@valoric/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.2.0"
+  }
+}

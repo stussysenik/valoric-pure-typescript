@@ -1,0 +1,25 @@
+{
+  "name": "@valoric/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@valoric/tokens": "workspace:*",
+    "@valoric/kernel": "workspace:*",
+    "effect": "^3.22.1",
+    "xstate": "^5.32.5"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "valoric-pure-typescript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Valoric — pure vanilla TypeScript agnostic-core. UI shell, CSS engine, and kernel are independently swappable.",
+  "packageManager": "pnpm@11.5.1",
+  "scripts": {
+    "dev": "pnpm --filter @valoric/web dev",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter @valoric/web build",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "oxlint",
+    "check": "pnpm -r typecheck && pnpm lint",
+    "test": "pnpm -r test",
+    "clean": "pnpm -r clean"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
