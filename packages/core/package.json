@@ -13,7 +13,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test test/",
+    "test": "node scripts/run-tests.mjs",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
