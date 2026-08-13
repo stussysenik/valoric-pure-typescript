@@ -16,8 +16,9 @@
     "clean": "pnpm -r clean"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
+    "@types/node": "^26.2.0",
     "oxlint": "^1.29.0",
+    "typescript": "^5.9.3",
     "vite": "^8.2.0"
   },
   "engines": {

@@ -31,6 +31,6 @@ export type Easing = "linear" | "ease" | "ease-out" | "ease-in";
 export const EASING: Record<Easing, string> = {
   linear: "linear",
   ease: "ease",
-  easeOut: "ease-out",
-  easeIn: "ease-in",
+  "ease-out": "ease-out",
+  "ease-in": "ease-in",
 } as const;

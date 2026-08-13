@@ -4,9 +4,10 @@
     "outDir": "dist",
     "rootDir": "src",
     "tsBuildInfoFile": "dist/.tsbuildinfo",
-    "composite": true
+    "composite": true,
+    "noEmit": false
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "include": ["src/**/*.ts"],
   "references": [
     { "path": "../tokens" },
     { "path": "../kernel" }
