@@ -6,7 +6,7 @@
 import type { KernelState } from "@valoric/kernel";
 import type { ThemeMode } from "@valoric/tokens";
 
-export type SectionName = "chat" | "generate" | "diff" | "history";
+export type SectionName = "workspace" | "chat" | "generate" | "diff" | "history";
 
 /** The generative pipeline phases (Doorway 1, System A's left rail). */
 export type PipelineStage =
@@ -106,7 +106,7 @@ export function initModel(kernel: import("@valoric/kernel").Kernel): Model {
   return {
     kernel,
     themeMode: "dark",
-    section: "chat",
+    section: "workspace",
     document: kernel.fold(),
     prompt: "",
     selectedPath: null,

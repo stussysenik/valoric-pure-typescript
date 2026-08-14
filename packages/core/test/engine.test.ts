@@ -44,7 +44,7 @@ test("ToggleTheme flips dark ↔ light", () => {
 
 test("SetSection switches the active section", () => {
   let m = freshModel();
-  assert.equal(m.section, "chat");
+  assert.equal(m.section, "workspace");
   m = dispatch(m, { type: "SetSection", section: "history" });
   assert.equal(m.section, "history");
 });
@@ -89,7 +89,8 @@ test("NoOp leaves the model untouched", () => {
 });
 
 test("view: chat surface renders the prompt form", () => {
-  const tree = node(view(freshModel()));
+  let m = dispatch(freshModel(), { type: "SetSection", section: "chat" });
+  const tree = node(view(m));
   assert.equal(tree.attrs["data-section"], "chat");
   const flat = JSON.stringify(tree);
   assert.match(flat, /"data-bind":"prompt"/);
@@ -101,6 +102,30 @@ test("view: history surface renders the document", () => {
   const tree = node(view(m));
   assert.equal(tree.attrs["data-section"], "history");
   assert.match(JSON.stringify(tree), /doc\/title/);
+});
+
+test("ElementRemove drops every path of the node and clears selection", () => {
+  let m = freshModel();
+  m = dispatch(m, { type: "DocumentSet", path: "node/frame-1/kind", field: "v", value: 1, writer: "import" });
+  m = dispatch(m, { type: "DocumentSet", path: "node/frame-1/x", field: "v", value: 40, writer: "import" });
+  m = dispatch(m, { type: "DocumentSet", path: "node/other/kind", field: "v", value: 2, writer: "import" });
+  assert.equal(m.document.nodes.size, 3, "three distinct paths = three nodes");
+  m = dispatch(m, { type: "SelectPath", path: "frame-1" });
+  m = dispatch(m, { type: "ElementRemove", id: "frame-1" });
+  assert.equal(m.document.nodes.size, 1);
+  assert.ok(m.document.nodes.has("node/other/kind"), "other node survives");
+  assert.equal(m.document.nodes.has("node/frame-1/kind"), false, "frame-1 removed");
+  assert.equal(m.selectedPath, null, "selection cleared");
+});
+
+test("view: workspace surface renders visual elements from the document", () => {
+  let m = dispatch(freshModel(), { type: "DocumentSet", path: "node/frame-1/kind", field: "v", value: 1, writer: "import" });
+  m = dispatch(m, { type: "DocumentSet", path: "node/frame-1/name", field: "v", value: 2, writer: "import" });
+  const tree = node(view(m));
+  assert.equal(tree.attrs["data-section"], "workspace");
+  const flat = JSON.stringify(tree);
+  assert.match(flat, /data-element-id/, "renders selectable elements");
+  assert.match(flat, /"data-region":"inspector"/, "renders the inspector panel");
 });
 
 test("view: statusbar reflects event count and backend", () => {

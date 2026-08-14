@@ -5,6 +5,7 @@
 // the kernel, never mutates, never imports a framework.
 
 import type { Model } from "./model.js";
+import { interpretAsVisual } from "./visual.js";
 
 /** A view tree is a plain-data IR: nodes, text, or holes for dynamic content. */
 export type ViewTree =
@@ -46,6 +47,7 @@ function body(model: Model): readonly ViewTree[] {
 
 function sidebar(model: Model): readonly ViewTree[] {
   const items: ReadonlyArray<{ id: Model["section"]; label: string; icon: string }> = [
+    { id: "workspace", label: "Workspace", icon: "workspace" },
     { id: "chat", label: "Chat", icon: "chat" },
     { id: "generate", label: "Generate", icon: "generate" },
     { id: "diff", label: "Diff", icon: "diff" },
@@ -85,6 +87,7 @@ function sidebar(model: Model): readonly ViewTree[] {
 
 function iconChar(icon: string): string {
   switch (icon) {
+    case "workspace": return "▦";
     case "chat": return "💬";
     case "generate": return "⚡";
     case "diff": return "⇄";
@@ -95,12 +98,88 @@ function iconChar(icon: string): string {
 
 function canvas(model: Model): readonly ViewTree[] {
   switch (model.section) {
+    case "workspace": return workspaceView(model);
     case "chat": return chatView(model);
     case "generate": return generateView(model);
     case "diff": return diffView(model);
     case "history": return historyView(model);
     default: return assertViewNever(model.section);
   }
+}
+
+/** Reconstruct a node's fields from the folded document for the inspector. */
+interface InspectorField {
+  readonly path: string;
+  readonly field: string;
+  readonly label: string;
+  readonly value: number;
+}
+function inspectNode(model: Model): readonly InspectorField[] {
+  const selected = model.selectedPath;
+  if (!selected) return [];
+  const prefix = `node/${selected}/`;
+  const fields: InspectorField[] = [];
+  for (const [path, fieldMap] of model.document.nodes) {
+    if (!path.startsWith(prefix)) continue;
+    const label = path.slice(prefix.length);
+    const value = fieldMap.get("v");
+    if (value !== undefined) fields.push({ path, field: "v", label, value });
+  }
+  return fields.sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+}
+
+function workspaceView(model: Model): readonly ViewTree[] {
+  const elements = interpretAsVisual(model.document, model.selectedPath);
+  const canvas: ViewTree[] = elements.map((el) => {
+    const children: ViewTree[] = [
+      { kind: "node" as const, tag: "span", attrs: { style: "font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-faint);font-family:var(--font-mono);display:block;" }, children: [{ kind: "text" as const, value: el.kind }] },
+      { kind: "node" as const, tag: "span", attrs: { style: `font-size:${Math.max(11, Math.min(el.fontSize, 16))}px;font-weight:600;color:var(--text);` }, children: [{ kind: "text" as const, value: el.label }] },
+    ];
+    return {
+      kind: "node" as const,
+      tag: "div",
+      attrs: {
+        "data-action": "select-element",
+        "data-element-id": el.id,
+        "data-selected": String(el.selected),
+        style: `position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;display:flex;flex-direction:column;justify-content:center;gap:var(--space-1);padding:var(--space-3);background:var(--surface);border:1px solid ${el.selected ? "var(--accent)" : "var(--border)"};border-radius:var(--radius-card);box-shadow:${el.selected ? "0 0 0 1px var(--accent)" : "none"};`,
+      },
+      children,
+    };
+  });
+  const empty: ViewTree[] = elements.length === 0
+    ? [{ kind: "node" as const, tag: "div", attrs: { "data-region": "workspace-empty", style: "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-faint);font-size:13px;" }, children: [{ kind: "text" as const, value: "No elements. Seed data or add a node to begin." }] }]
+    : [];
+
+  const fields = inspectNode(model);
+  // Built as a separately-typed constant so each literal is contextually typed
+  // at creation (a bare conditional spread inside the parent array trips TS's
+  // literal inference and widens every attr to optional-undefined).
+  const inspectorBody: readonly ViewTree[] = model.selectedPath
+    ? [
+        { kind: "node", tag: "span", attrs: { style: "font-family:var(--font-mono);font-size:11px;color:var(--accent);" }, children: [{ kind: "text", value: model.selectedPath }] },
+        ...fields.map((f): ViewTree => ({ kind: "node", tag: "div", attrs: { style: "display:grid;grid-template-columns:80px 1fr;gap:var(--space-2);align-items:center;" }, children: [
+          { kind: "node", tag: "label", attrs: { style: "font-size:11px;color:var(--text-dim);font-family:var(--font-mono);" }, children: [{ kind: "text", value: f.label }] },
+          { kind: "node", tag: "input", attrs: { "data-action": "inspector-set", "data-path": f.path, "data-field": f.field, type: "number", value: String(f.value), style: "font-family:var(--font-mono);font-size:11px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3);width:100%;" }, children: [] },
+        ] })),
+        { kind: "node", tag: "button", attrs: { "data-action": "element-remove", style: "padding:var(--space-2) var(--space-4);color:var(--danger);background:transparent;border:1px solid var(--danger);border-radius:var(--radius-control);cursor:pointer;font-size:11px;margin-top:var(--space-2);" }, children: [{ kind: "text", value: "Remove element" }] },
+      ]
+    : [{ kind: "node", tag: "span", attrs: { style: "color:var(--text-faint);font-size:12px;" }, children: [{ kind: "text", value: "Select an element to inspect." }] }];
+  const inspector: ViewTree[] = [
+    { kind: "node", tag: "div", attrs: { "data-region": "inspector", style: "background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-4);" }, children: [
+      { kind: "node", tag: "h2", attrs: { style: "margin:0;" }, children: [{ kind: "text", value: "Inspector" }] },
+      ...inspectorBody,
+    ] },
+  ];
+
+  return [
+    { kind: "node", tag: "h1", attrs: { style: "margin-bottom:var(--space-4);" }, children: [{ kind: "text", value: "Workspace" }] },
+    { kind: "node", tag: "p", attrs: { style: "color:var(--text-dim);margin-bottom:var(--space-5);font-size:13px;" }, children: [{ kind: "text", value: "The live document as visual elements. Click to select, edit values in the inspector." }] },
+    { kind: "node", tag: "div", attrs: { "data-region": "workspace-stage", style: "display:grid;grid-template-columns:1fr 240px;gap:var(--space-5);flex:1;min-height:420px;" }, children: [
+      { kind: "node", tag: "div", attrs: { "data-region": "canvas-visual", style: "position:relative;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;min-height:420px;" }, children: [...canvas, ...empty] },
+      ...inspector,
+    ] },
+  ];
 }
 
 function chatView(model: Model): readonly ViewTree[] {

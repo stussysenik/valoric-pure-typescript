@@ -221,6 +221,18 @@ export function update(model: Model, message: Msg): UpdateResult {
     case "DiffReject":
       return { model: { ...model, diffModified: "", diffOriginal: "", diffApplied: false }, effect: none };
 
+    case "ElementRemove": {
+      const prefix = `node/${message.id}/`;
+      let kernel = model.kernel;
+      for (const path of model.document.nodes.keys()) {
+        if (path.startsWith(prefix)) {
+          kernel = kernel.append({ t: 0, writer: "human", kind: "remove", path, fields: {} });
+        }
+      }
+      const next: Model = { ...model, kernel, document: kernel.fold(), selectedPath: null };
+      return { model: next, effect: afterMutation(next) };
+    }
+
     case "HistoryFilter":
       return { model: { ...model, historyFilter: message.filter }, effect: none };
 

@@ -57,6 +57,16 @@ document.addEventListener("click", (e) => {
       engine.dispatch({ type: "HistorySelect", id: eventId });
       break;
     }
+    case "select-element": {
+      const id = target.getAttribute("data-element-id");
+      if (id) engine.dispatch({ type: "SelectPath", path: id });
+      break;
+    }
+    case "element-remove": {
+      const id = engine.current().selectedPath;
+      if (id) engine.dispatch({ type: "ElementRemove", id });
+      break;
+    }
     case "gen-start":
       engine.dispatch({ type: "GenStart" });
       break;
@@ -109,6 +119,15 @@ document.addEventListener("input", (e) => {
     engine.dispatch({ type: "HistoryFilter", filter: target.value });
   } else if (bind === "diff-original" || bind === "diff-modified") {
     // Diff inputs are handled by the diff-load button, not live.
+  }
+  const action = target.getAttribute("data-action");
+  if (action === "inspector-set") {
+    const path = target.getAttribute("data-path") ?? "";
+    const field = target.getAttribute("data-field") ?? "v";
+    const value = Number(target.value);
+    if (path && Number.isFinite(value)) {
+      engine.dispatch({ type: "DocumentSet", path, field, value, writer: "human" });
+    }
   }
 });
 

@@ -37,7 +37,8 @@ export type Msg =
   | { readonly type: "DiffApply" }
   | { readonly type: "DiffReject" }
   | { readonly type: "HistoryFilter"; readonly filter: string }
-  | { readonly type: "HistorySelect"; readonly id: string | null };
+  | { readonly type: "HistorySelect"; readonly id: string | null }
+  | { readonly type: "ElementRemove"; readonly id: string };
 
 export function msg(type: Msg["type"], rest?: Omit<Msg, "type">): Msg {
   return { type, ...rest } as Msg;
