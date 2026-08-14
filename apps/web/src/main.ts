@@ -47,8 +47,15 @@ document.addEventListener("click", (e) => {
       break;
     case "set-section": {
       const section = target.getAttribute("data-section");
-      if (section === "chat" || section === "generate" || section === "diff" || section === "history") {
+      if (section === "workspace" || section === "chat" || section === "generate" || section === "diff" || section === "history" || section === "export") {
         engine.dispatch({ type: "SetSection", section });
+      }
+      break;
+    }
+    case "export-select": {
+      const exportTarget = target.getAttribute("data-target");
+      if (exportTarget === "typescript" || exportTarget === "rust" || exportTarget === "swift" || exportTarget === "html") {
+        engine.dispatch({ type: "ExportSelect", target: exportTarget });
       }
       break;
     }

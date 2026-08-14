@@ -38,7 +38,8 @@ export type Msg =
   | { readonly type: "DiffReject" }
   | { readonly type: "HistoryFilter"; readonly filter: string }
   | { readonly type: "HistorySelect"; readonly id: string | null }
-  | { readonly type: "ElementRemove"; readonly id: string };
+  | { readonly type: "ElementRemove"; readonly id: string }
+  | { readonly type: "ExportSelect"; readonly target: import("./compile.js").TargetId };
 
 export function msg(type: Msg["type"], rest?: Omit<Msg, "type">): Msg {
   return { type, ...rest } as Msg;

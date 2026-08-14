@@ -233,6 +233,9 @@ export function update(model: Model, message: Msg): UpdateResult {
       return { model: next, effect: afterMutation(next) };
     }
 
+    case "ExportSelect":
+      return { model: { ...model, exportTarget: message.target }, effect: none };
+
     case "HistoryFilter":
       return { model: { ...model, historyFilter: message.filter }, effect: none };
 

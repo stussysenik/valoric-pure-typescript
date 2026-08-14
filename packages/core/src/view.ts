@@ -6,6 +6,7 @@
 
 import type { Model } from "./model.js";
 import { interpretAsVisual } from "./visual.js";
+import { compileAll, TARGET_ORDER, TARGETS, type TargetId } from "./compile.js";
 
 /** A view tree is a plain-data IR: nodes, text, or holes for dynamic content. */
 export type ViewTree =
@@ -52,6 +53,7 @@ function sidebar(model: Model): readonly ViewTree[] {
     { id: "generate", label: "Generate", icon: "generate" },
     { id: "diff", label: "Diff", icon: "diff" },
     { id: "history", label: "History", icon: "history" },
+    { id: "export", label: "Export", icon: "export" },
   ];
   const headerChildren: ViewTree[] = [
     { kind: "node", tag: "button", attrs: { "data-action": "toggle-sidebar", style: "padding:var(--space-2);background:transparent;border:none;color:var(--text);cursor:pointer;font-size:14px;" }, children: [{ kind: "text", value: model.sidebarCollapsed ? "»" : "«" }] },
@@ -92,6 +94,7 @@ function iconChar(icon: string): string {
     case "generate": return "⚡";
     case "diff": return "⇄";
     case "history": return "◷";
+    case "export": return "⤓";
     default: return "•";
   }
 }
@@ -103,6 +106,7 @@ function canvas(model: Model): readonly ViewTree[] {
     case "generate": return generateView(model);
     case "diff": return diffView(model);
     case "history": return historyView(model);
+    case "export": return exportView(model);
     default: return assertViewNever(model.section);
   }
 }
@@ -390,6 +394,63 @@ function historyView(model: Model): readonly ViewTree[] {
     { kind: "node", tag: "div", attrs: { "data-region": "history-list", style: "display:flex;flex-direction:column;gap:var(--space-2);margin-bottom:var(--space-5);" }, children: eventList },
     ...detail,
     ...commits,
+  ];
+}
+
+// Brand marks for the compile targets — a monogram on the language's brand
+// color. Rendered as a plain span (not SVG) so the ViewTree IR stays
+// shell-agnostic: the same tree paints in a browser, a Tauri webview, or SSR.
+const LOGO: Readonly<Record<TargetId, { readonly monogram: string; readonly brand: string }>> = {
+  typescript: { monogram: "TS", brand: "#3178c6" },
+  rust: { monogram: "Rs", brand: "#b7410e" },
+  swift: { monogram: "Sw", brand: "#fa7343" },
+  html: { monogram: "H", brand: "#e34f26" },
+};
+
+function languageLogo(id: TargetId): ViewTree {
+  const logo = LOGO[id];
+  return {
+    kind: "node",
+    tag: "span",
+    attrs: {
+      "data-logo": id,
+      style: `display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:${logo.brand};color:#fff;font-size:10px;font-weight:700;font-family:var(--font-mono);flex-shrink:0;letter-spacing:-0.02em;`,
+    },
+    children: [{ kind: "text", value: logo.monogram }],
+  };
+}
+
+function exportView(model: Model): readonly ViewTree[] {
+  const outputs = compileAll(model.document);
+  const selected = outputs.find((o) => o.target === model.exportTarget) ?? outputs[0]!;
+  const tabs: ViewTree[] = TARGET_ORDER.map((id) => {
+    const out = outputs.find((o) => o.target === id)!;
+    const active = id === model.exportTarget;
+    return {
+      kind: "node" as const,
+      tag: "button",
+      attrs: {
+        "data-action": "export-select",
+        "data-target": id,
+        "data-active": String(active),
+        style: `display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-4);background:${active ? "var(--surface2)" : "transparent"};border:1px solid ${active ? "var(--accent)" : "var(--border)"};border-radius:var(--radius-control);cursor:pointer;font-size:12px;color:${active ? "var(--text)" : "var(--text-dim)"};`,
+      },
+      children: [languageLogo(id), { kind: "text" as const, value: out.name }],
+    };
+  });
+  const headerChildren: ViewTree[] = [
+    languageLogo(selected.target),
+    { kind: "node" as const, tag: "span", attrs: { style: "font-size:12px;font-weight:600;" }, children: [{ kind: "text" as const, value: selected.name }] },
+    { kind: "node" as const, tag: "span", attrs: { style: "margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-faint);text-transform:lowercase;" }, children: [{ kind: "text" as const, value: `.${TARGETS[selected.target].extension}` }] },
+  ];
+  return [
+    { kind: "node", tag: "h1", attrs: { style: "margin-bottom:var(--space-4);" }, children: [{ kind: "text", value: "Export" }] },
+    { kind: "node", tag: "p", attrs: { style: "color:var(--text-dim);margin-bottom:var(--space-5);font-size:13px;" }, children: [{ kind: "text", value: "Compile the live document to a target language. The document is the truth — each tab is one projection." }] },
+    { kind: "node", tag: "div", attrs: { "data-region": "export-tabs", style: "display:flex;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-5);" }, children: tabs },
+    { kind: "node", tag: "div", attrs: { "data-region": "export-output", style: "background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;" }, children: [
+      { kind: "node", tag: "div", attrs: { style: "display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border);" }, children: headerChildren },
+      { kind: "node", tag: "pre", attrs: { style: "margin:0;padding:var(--space-5);white-space:pre-wrap;word-break:break-word;font-family:var(--font-mono);font-size:11px;line-height:1.7;color:var(--text);" }, children: [{ kind: "text", value: selected.source }] },
+    ] },
   ];
 }
 

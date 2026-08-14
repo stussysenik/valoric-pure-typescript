@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MemoryKernel, canonicalState } from "@valoric/kernel";
+import { MemoryKernel } from "@valoric/kernel";
 import { initModel } from "../src/model.js";
 import { update } from "../src/update.js";
 import { view } from "../src/view.js";
@@ -126,6 +126,25 @@ test("view: workspace surface renders visual elements from the document", () => 
   const flat = JSON.stringify(tree);
   assert.match(flat, /data-element-id/, "renders selectable elements");
   assert.match(flat, /"data-region":"inspector"/, "renders the inspector panel");
+});
+
+test("ExportSelect switches the active compile target", () => {
+  let m = dispatch(freshModel(), { type: "ExportSelect", target: "rust" });
+  assert.equal(m.exportTarget, "rust");
+  m = dispatch(m, { type: "ExportSelect", target: "swift" });
+  assert.equal(m.exportTarget, "swift");
+});
+
+test("view: export surface renders target tabs with the compiled source", () => {
+  let m = dispatch(freshModel(), { type: "SetSection", section: "export" });
+  m = dispatch(m, { type: "DocumentSet", path: "node/frame-1/kind", field: "v", value: 1, writer: "import" });
+  const tree = node(view(m));
+  assert.equal(tree.attrs["data-section"], "export");
+  const flat = JSON.stringify(tree);
+  assert.match(flat, /"data-region":"export-tabs"/, "renders the target tabs");
+  assert.match(flat, /"data-region":"export-output"/, "renders the output panel");
+  assert.match(flat, /"data-logo":"typescript"/, "renders a language logo badge");
+  assert.match(flat, /"data-action":"export-select"/, "renders target selectors");
 });
 
 test("view: statusbar reflects event count and backend", () => {

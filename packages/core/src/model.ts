@@ -6,7 +6,7 @@
 import type { KernelState } from "@valoric/kernel";
 import type { ThemeMode } from "@valoric/tokens";
 
-export type SectionName = "workspace" | "chat" | "generate" | "diff" | "history";
+export type SectionName = "workspace" | "chat" | "generate" | "diff" | "history" | "export";
 
 /** The generative pipeline phases (Doorway 1, System A's left rail). */
 export type PipelineStage =
@@ -91,6 +91,8 @@ export interface Model {
   readonly historyFilter: string;
   /** Selected history event id. */
   readonly historySelected: string | null;
+  /** Active compilation target in the export view. */
+  readonly exportTarget: import("./compile.js").TargetId;
 }
 
 export const DEFAULT_STAGES: readonly GenStage[] = [
@@ -126,5 +128,6 @@ export function initModel(kernel: import("@valoric/kernel").Kernel): Model {
     diffApplied: false,
     historyFilter: "",
     historySelected: null,
+    exportTarget: "typescript",
   };
 }
