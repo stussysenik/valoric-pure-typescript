@@ -154,7 +154,7 @@ function parseFolded(raw: string): KernelState {
   const parsed = JSON.parse(raw) as Record<string, Record<string, number>>;
   const nodes = new Map<string, ReadonlyMap<string, number>>();
   for (const [path, fields] of Object.entries(parsed)) {
-    const sorted = new Map([...Object.entries(fields)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    const sorted = new Map(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     nodes.set(path, sorted);
   }
   return { nodes };
