@@ -7,11 +7,5 @@
     "composite": true,
     "noEmit": false
   },
-  "include": ["src/**/*.ts", "vite.config.ts"],
-  "references": [
-    { "path": "../../packages/core" },
-    { "path": "../../packages/css" },
-    { "path": "../../packages/kernel" },
-    { "path": "../../packages/tokens" }
-  ]
+  "include": ["src/**/*.ts", "vite.config.ts"]
 }

@@ -2,6 +2,10 @@
 // can't resolve workspace specifiers under --experimental-strip-types, so we
 // compile the test graph to a temp dir, shim the workspace packages + unocss
 // deps to their real locations, and run the compiled JS under `node --test`.
+//
+// Workspace deps (@valoric/*) are compiled from SOURCE (their exports map
+// points at ./src) into the temp dir — never symlinked from dist, so `pnpm
+// test` works from a clean tree with no prebuild.
 
 import { execSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, symlinkSync, rmSync } from "node:fs";
@@ -17,6 +21,7 @@ const tmp = mkdtempSync(join(tmpdir(), "valoric-css-test-"));
 const nm = join(tmp, "node_modules");
 mkdirSync(nm, { recursive: true });
 
+// Compile test + src graph into the temp dir.
 execSync(
   [
     "npx", "tsc", join(here, "../test/css-engine.test.ts"),
@@ -28,11 +33,27 @@ execSync(
   { cwd: root, stdio: "inherit" },
 );
 
-// Shim @valoric/* → compiled dist.
+// Compile each workspace dep from SOURCE into its own temp build dir, then
+// shim @valoric/<m> → that build dir. The dep's exports map points at src, so
+// tsc follows the graph and emits plain JS we can run.
 for (const m of ["tokens"]) {
+  const depPkg = resolve(root, `packages/${m}`);
+  const buildDir = join(tmp, "build", m);
+  mkdirSync(buildDir, { recursive: true });
+  execSync(
+    [
+      "npx", "tsc", join(depPkg, "src/index.ts"),
+      "--outDir", buildDir, "--rootDir", join(depPkg, "src"),
+      "--module", "nodenext", "--moduleResolution", "nodenext",
+      "--target", "ES2023", "--lib", "ES2023,DOM,DOM.Iterable",
+      "--strict", "--skipLibCheck", "--moduleDetection", "force",
+      "--declaration",
+    ].join(" "),
+    { cwd: root, stdio: "inherit" },
+  );
   const dir = join(nm, "@valoric", m);
   mkdirSync(dir, { recursive: true });
-  symlinkSync(resolve(root, `packages/${m}/dist`), join(dir, "dist"));
+  symlinkSync(buildDir, join(dir, "dist"));
   execSync(
     `printf '%s' '${JSON.stringify({ name: `@valoric/${m}`, version: "0.1.0", type: "module", exports: { ".": { types: "./dist/index.d.ts", default: "./dist/index.js" } } })}' > ${join(dir, "package.json")}`,
   );
