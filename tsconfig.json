@@ -14,8 +14,6 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "composite": true,
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true

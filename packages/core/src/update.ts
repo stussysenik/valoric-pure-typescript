@@ -16,6 +16,11 @@ export interface UpdateResult {
   readonly effect: Effect.Effect<void, Error, Runtime>;
 }
 
+let chatIdCounter = 0;
+function chatId(): string {
+  return `msg-${Date.now()}-${chatIdCounter++}`;
+}
+
 export function update(model: Model, message: Msg): UpdateResult {
   switch (message.type) {
     case "SetPrompt":
@@ -27,11 +32,14 @@ export function update(model: Model, message: Msg): UpdateResult {
     case "ToggleTheme":
       return { model: { ...model, themeMode: model.themeMode === "dark" ? "light" : "dark" }, effect: none };
 
-    case "SetView":
-      return { model: { ...model, view: message.view }, effect: none };
+    case "SetSection":
+      return { model: { ...model, section: message.section }, effect: none };
 
     case "SelectPath":
       return { model: { ...model, selectedPath: message.path }, effect: none };
+
+    case "ToggleSidebar":
+      return { model: { ...model, sidebarCollapsed: !model.sidebarCollapsed }, effect: none };
 
     case "Propose": {
       // Materialize the prompt as a document set, then clear the input.
@@ -105,6 +113,119 @@ export function update(model: Model, message: Msg): UpdateResult {
       const next: Model = { ...model, kernel, document: kernel.fold() };
       return { model: next, effect: afterMutation(next) };
     }
+
+    case "ChatSend": {
+      const text = model.prompt.trim();
+      if (!text) return { model, effect: none };
+      const userMsg: { id: string; role: "user"; content: string; timestamp: number } = {
+        id: chatId(),
+        role: "user",
+        content: text,
+        timestamp: Date.now(),
+      };
+      const next: Model = {
+        ...model,
+        chatMessages: [...model.chatMessages, userMsg],
+        prompt: "",
+        chatStreaming: true,
+      };
+      return { model: next, effect: none };
+    }
+
+    case "ChatReceive": {
+      const aiMsg: { id: string; role: "assistant"; content: string; timestamp: number } = {
+        id: chatId(),
+        role: "assistant",
+        content: message.content,
+        timestamp: Date.now(),
+      };
+      const next: Model = {
+        ...model,
+        chatMessages: [...model.chatMessages, aiMsg],
+        chatStreaming: false,
+      };
+      return { model: next, effect: none };
+    }
+
+    case "ChatClear":
+      return { model: { ...model, chatMessages: [] }, effect: none };
+
+    case "GenSetMode":
+      return { model: { ...model, genMode: message.mode }, effect: none };
+
+    case "GenSetScope":
+      return { model: { ...model, genScope: message.scope }, effect: none };
+
+    case "GenSetLength":
+      return { model: { ...model, genLength: message.length }, effect: none };
+
+    case "GenStart": {
+      const next: Model = {
+        ...model,
+        genActive: true,
+        genOutput: "",
+        genStages: model.genStages.map((s, i) => ({ ...s, status: i === 0 ? "active" : "pending" })),
+      };
+      return { model: next, effect: none };
+    }
+
+    case "GenStageComplete": {
+      const idx = model.genStages.findIndex((s) => s.id === message.stage);
+      if (idx < 0) return { model, effect: none };
+      const stages = model.genStages.map((s, i) => {
+        if (i < idx) return { ...s, status: "complete" as const };
+        if (i === idx) return { ...s, status: "complete" as const };
+        if (i === idx + 1) return { ...s, status: "active" as const };
+        return s;
+      });
+      return { model: { ...model, genStages: stages }, effect: none };
+    }
+
+    case "GenFinish":
+      return {
+        model: {
+          ...model,
+          genActive: false,
+          genOutput: message.output,
+          genStages: model.genStages.map((s) => ({ ...s, status: "complete" as const })),
+        },
+        effect: none,
+      };
+
+    case "GenReset":
+      return {
+        model: {
+          ...model,
+          genActive: false,
+          genOutput: "",
+          genStages: model.genStages.map((s) => ({ ...s, status: "pending" as const })),
+        },
+        effect: none,
+      };
+
+    case "DiffLoad":
+      return { model: { ...model, diffOriginal: message.original, diffModified: message.modified, diffApplied: false }, effect: none };
+
+    case "DiffApply": {
+      const kernel = model.kernel.append({
+        t: 0,
+        writer: "golem",
+        kind: "set",
+        path: "doc/modified",
+        fields: { text: hashToI64(model.diffModified) },
+      });
+      const next: Model = { ...model, kernel, document: kernel.fold(), diffApplied: true };
+      return { model: next, effect: afterMutation(next) };
+    }
+
+    case "DiffReject":
+      return { model: { ...model, diffModified: "", diffOriginal: "", diffApplied: false }, effect: none };
+
+    case "HistoryFilter":
+      return { model: { ...model, historyFilter: message.filter }, effect: none };
+
+    case "HistorySelect":
+      return { model: { ...model, historySelected: message.id }, effect: none };
 
     case "NoOp":
       return { model, effect: none };

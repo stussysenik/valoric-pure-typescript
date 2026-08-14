@@ -47,6 +47,8 @@ export class MemoryKernel implements Kernel {
 
   get branch(): readonly Version[] {
     // Walk parents from head back to root, then reverse.
+    // head is -1 when empty — return early so we don't index history[-1].
+    if (this.head < 0) return [];
     const out: Version[] = [];
     let i: number | null = this.head;
     while (i !== null) {

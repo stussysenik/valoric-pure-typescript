@@ -7,7 +7,7 @@
   "packageManager": "pnpm@11.5.1",
   "scripts": {
     "dev": "pnpm --filter @valoric/web dev",
-    "build": "pnpm -r build",
+    "build": "pnpm --filter @valoric/web build",
     "build:web": "pnpm --filter @valoric/web build",
     "typecheck": "tsc -b --noEmit",
     "lint": "oxlint",

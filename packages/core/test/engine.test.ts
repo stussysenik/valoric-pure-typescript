@@ -42,11 +42,11 @@ test("ToggleTheme flips dark ↔ light", () => {
   assert.equal(m.themeMode, "dark");
 });
 
-test("SetView switches the active view", () => {
+test("SetSection switches the active section", () => {
   let m = freshModel();
-  assert.equal(m.view, "launch");
-  m = dispatch(m, { type: "SetView", view: "workspace" });
-  assert.equal(m.view, "workspace");
+  assert.equal(m.section, "chat");
+  m = dispatch(m, { type: "SetSection", section: "history" });
+  assert.equal(m.section, "history");
 });
 
 test("Propose materializes a prompt into the document and clears it", () => {
@@ -88,20 +88,18 @@ test("NoOp leaves the model untouched", () => {
   assert.deepEqual(after.document, m.document);
 });
 
-test("view: launch surface renders the prompt form and readout", () => {
+test("view: chat surface renders the prompt form", () => {
   const tree = node(view(freshModel()));
-  assert.equal(tree.attrs["data-view"], "launch");
+  assert.equal(tree.attrs["data-section"], "chat");
   const flat = JSON.stringify(tree);
-  assert.match(flat, /Two Doorways/);
   assert.match(flat, /"data-bind":"prompt"/);
-  assert.match(flat, /"data-region":"readout"/);
 });
 
-test("view: workspace surface renders the document", () => {
-  let m = dispatch(freshModel(), { type: "SetView", view: "workspace" });
+test("view: history surface renders the document", () => {
+  let m = dispatch(freshModel(), { type: "SetSection", section: "history" });
   m = dispatch(m, { type: "DocumentSet", path: "doc/title", field: "size", value: 28, writer: "human" });
   const tree = node(view(m));
-  assert.equal(tree.attrs["data-view"], "workspace");
+  assert.equal(tree.attrs["data-section"], "history");
   assert.match(JSON.stringify(tree), /doc\/title/);
 });
 
