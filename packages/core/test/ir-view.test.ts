@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { irToViewTree } from "../src/ir-view.js";
-import type { IRDocument, IRFrame, IRText, IRButton, IRStack, IRGrid, IRInput, IRSpacer, IRIcon } from "../src/ir.js";
+import type { IRDocument, IRFrame, IRStack, IRGrid } from "../src/ir.js";
 
 /** Find a node in the tree by predicate. */
 function findNode(tree: ReturnType<typeof irToViewTree>, pred: (n: any) => boolean): any {
