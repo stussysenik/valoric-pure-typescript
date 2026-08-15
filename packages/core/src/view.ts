@@ -271,6 +271,14 @@ function generateView(model: Model): readonly ViewTree[] {
       { kind: "node", tag: "label", attrs: { class: "section-label" }, children: [{ kind: "text", value: "What do you want to build?" }] },
       { kind: "node", tag: "textarea", attrs: { "data-bind": "gen-prompt", placeholder: "A landing page with a hero section, feature grid, and CTA button…", value: model.genPrompt, rows: "3", class: "textarea mt-2" }, children: [] },
     ] },
+    { kind: "node", tag: "div", attrs: { class: "mb-5" }, children: [
+      { kind: "node", tag: "label", attrs: { class: "section-label" }, children: [{ kind: "text", value: "Or load an example" }] },
+      { kind: "node", tag: "div", attrs: { class: "flex gap-3 mt-2" }, children: [
+        { kind: "node" as const, tag: "button", attrs: { "data-action": "load-example", "data-example-id": "analytics-dashboard", class: "btn btn-ghost btn-sm" }, children: [{ kind: "text" as const, value: "📊 Dashboard" }] },
+        { kind: "node" as const, tag: "button", attrs: { "data-action": "load-example", "data-example-id": "social-feed", class: "btn btn-ghost btn-sm" }, children: [{ kind: "text" as const, value: "💬 Social Feed" }] },
+        { kind: "node" as const, tag: "button", attrs: { "data-action": "load-example", "data-example-id": "kanban-board", class: "btn btn-ghost btn-sm" }, children: [{ kind: "text" as const, value: "📋 Kanban" }] },
+      ]},
+    ] },
     { kind: "node", tag: "div", attrs: { class: "gen-controls mb-6" }, children: controls },
     { kind: "node", tag: "div", attrs: { class: "mb-5" }, children: [
       { kind: "node", tag: "h2", attrs: { class: "fs-heading fw-semibold mb-3" }, children: [{ kind: "text", value: "Pipeline" }] },

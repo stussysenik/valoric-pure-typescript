@@ -1,6 +1,11 @@
-import { Engine, seedEvents } from "@valoric/core";
+import { Engine, seedEvents, buildGenerationResult } from "@valoric/core";
 import { MemoryKernel, type KernelEvent } from "@valoric/kernel";
 import { renderViewTree } from "./dom-renderer.js";
+import { SDFCanvas } from "./sdf-canvas.js";
+import { examples } from "./examples.js";
+
+// SDF canvas instance — created once, re-attached on every render.
+let sdfCanvas: SDFCanvas | null = null;
 
 // Load saved log from localStorage, or start fresh.
 function loadKernel() {
@@ -35,7 +40,19 @@ engine = new Engine({
     const root = document.getElementById("app");
     if (root) renderViewTree(root, tree);
     // Sync the model's themeMode to the html element so :root selectors resolve.
-    if (engine) document.documentElement.dataset.theme = engine.current().themeMode;
+    if (engine) {
+      document.documentElement.dataset.theme = engine.current().themeMode;
+      // Render IR document using SDF canvas if present.
+      const irDoc = engine.current().irDoc;
+      const irPreviewEl = document.querySelector(".ir-preview-wrap");
+      if (irDoc && irPreviewEl) {
+        if (!sdfCanvas) sdfCanvas = new SDFCanvas(800, 600);
+        const rect = irPreviewEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) sdfCanvas.resize(rect.width, rect.height);
+        sdfCanvas.render(irDoc);
+        irPreviewEl.replaceChildren(sdfCanvas.getElement());
+      }
+    }
   },
 });
 
@@ -89,6 +106,21 @@ document.addEventListener("click", (e) => {
       }
       break;
     }
+    case "export-copy": {
+      const exportOutput = target.closest("[data-region='export-output']");
+      const pre = exportOutput?.querySelector("pre");
+      if (pre?.textContent) {
+        navigator.clipboard.writeText(pre.textContent).then(() => {
+          const btn = target.closest("button");
+          if (btn) {
+            const original = btn.textContent;
+            btn.textContent = "Copied!";
+            setTimeout(() => { btn.textContent = original; }, 1500);
+          }
+        }).catch(() => {});
+      }
+      break;
+    }
     case "history-select": {
       const eventId = target.getAttribute("data-event-id") || null;
       engine.dispatch({ type: "HistorySelect", id: eventId });
@@ -107,6 +139,16 @@ document.addEventListener("click", (e) => {
     case "gen-start":
       engine.dispatch({ type: "GenStart" });
       break;
+    case "load-example": {
+      const exampleId = target.getAttribute("data-example-id");
+      const example = examples.find((e) => e.id === exampleId);
+      if (example) {
+        const result = buildGenerationResult(example.doc);
+        engine.dispatch({ type: "GenIRReady", result });
+        engine.dispatch({ type: "SetSection", section: "workspace" });
+      }
+      break;
+    }
     case "gen-reset":
       engine.dispatch({ type: "GenReset" });
       break;

@@ -117,7 +117,7 @@ export class MemoryKernel implements Kernel {
 
   commit(name: string, op: Op): Kernel {
     const version: Version = { id: `${this.history.length}:${name}`, label: name, opName: name };
-    const node: HistoryNode = { version, op, parent: this.head, logCursor: this.logCursor };
+    const node: HistoryNode = { version, op, parent: this.head >= 0 ? this.head : null, logCursor: this.logCursor };
     const history = [...this.history, node];
     const cursor = this.cursor + 1;
     return new MemoryKernel(this.log, history, cursor, cursor, this.logCursor);

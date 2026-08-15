@@ -1,0 +1,20 @@
+{
+  "name": "@valoric/sdf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SDF (Signed Distance Field) rendering engine — WebGL2-accelerated, resolution-independent shape rendering for the Valoric design system.",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@valoric/core": "workspace:*"
+  }
+}

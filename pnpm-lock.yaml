@@ -50,6 +50,9 @@ importers:
       '@valoric/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@valoric/sdf':
+        specifier: workspace:*
+        version: link:../../packages/sdf
       '@valoric/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -89,6 +92,12 @@ importers:
         version: 66.7.5(vite@8.2.1(@types/node@26.2.0)(jiti@2.7.0))
 
   packages/kernel: {}
+
+  packages/sdf:
+    dependencies:
+      '@valoric/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/tokens: {}
 
