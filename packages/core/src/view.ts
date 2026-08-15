@@ -12,7 +12,8 @@
 
 import type { Model } from "./model.js";
 import { interpretAsVisual } from "./visual.js";
-import { compileAll, TARGET_ORDER, TARGETS, type TargetId } from "./compile.js";
+import { compileAll, TARGETS, type TargetId } from "./compile.js";
+import type { IRCompiledOutput } from "./compile-ir.js";
 import { irToViewTree } from "./ir-view.js";
 
 /** A view tree is a plain-data IR: nodes, text, or holes for dynamic content. */
@@ -435,20 +436,34 @@ function languageLogo(id: TargetId): ViewTree {
 }
 
 function exportView(model: Model): readonly ViewTree[] {
-  const outputs = compileAll(model.document);
-  const selected = outputs.find((o) => o.target === model.exportTarget) ?? outputs[0]!;
-  const tabs: ViewTree[] = TARGET_ORDER.map((id) => {
-    const out = outputs.find((o) => o.target === id)!;
-    const active = id === model.exportTarget;
+  // Use IR targets when a generation has happened, otherwise compile kernel state.
+  // IR targets are the meaningful output: real component source, not hash-encoded nodes.
+  type ExportOut = { readonly target: TargetId; readonly name: string; readonly source: string };
+  const irOutputs: readonly ExportOut[] = model.irTargets
+    .filter((o): o is IRCompiledOutput & { target: TargetId } =>
+      o.target === "typescript" || o.target === "rust" || o.target === "swift" || o.target === "html"
+    )
+    .map((o) => ({ target: o.target, name: o.name, source: o.source }));
+  const fallbackOutputs: readonly ExportOut[] = compileAll(model.document).map((o) => ({ target: o.target, name: o.name, source: o.source }));
+  const outputs: readonly ExportOut[] = irOutputs.length > 0 ? irOutputs : fallbackOutputs;
+  const selected = outputs.find((o) => o.target === model.exportTarget) ?? outputs[0];
+  if (!selected) {
+    return [
+      { kind: "node", tag: "h1", attrs: { class: "section-heading" }, children: [{ kind: "text", value: "Export" }] },
+      { kind: "node", tag: "p", attrs: { class: "section-subtitle" }, children: [{ kind: "text", value: "Generate a UI first to see compiled output." }] },
+    ];
+  }
+  const tabs: ViewTree[] = outputs.map((out) => {
+    const active = out.target === model.exportTarget;
     return {
       kind: "node" as const,
       tag: "button",
       attrs: {
         "data-action": "export-select",
-        "data-target": id,
+        "data-target": out.target,
         class: `export-tab ${active ? "export-tab-active" : ""}`,
       },
-      children: [languageLogo(id), { kind: "text" as const, value: out.name }],
+      children: [languageLogo(out.target), { kind: "text" as const, value: out.name }],
     };
   });
   return [
@@ -460,6 +475,7 @@ function exportView(model: Model): readonly ViewTree[] {
         languageLogo(selected.target),
         { kind: "node" as const, tag: "span", attrs: { class: "fw-semibold fs-label" }, children: [{ kind: "text" as const, value: selected.name }] },
         { kind: "node" as const, tag: "span", attrs: { class: "ml-auto fs-caption text-faint font-mono" }, children: [{ kind: "text" as const, value: `.${TARGETS[selected.target].extension}` }] },
+        { kind: "node" as const, tag: "button", attrs: { "data-action": "export-copy", class: "btn btn-ghost btn-sm", title: "Copy to clipboard" }, children: [{ kind: "text" as const, value: "Copy" }] },
       ] },
       { kind: "node", tag: "pre", attrs: {}, children: [{ kind: "text", value: selected.source }] },
     ] },

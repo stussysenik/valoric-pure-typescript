@@ -52,9 +52,11 @@ export default defineConfig({
                 res.end(JSON.stringify({ error: "CEREBRAS_API_KEY not set on server" }));
                 return;
               }
-              // Dynamic import so the server only loads these when hit.
-              const { generateIR } = await import("@valoric/core");
-              const { UI_GENERATION_SYSTEM_PROMPT } = await import("@valoric/core");
+              // Use Vite's SSR module loader so the .ts source is transformed
+              // on the fly — a bare import() runs in Node which can't resolve
+              // TypeScript files with .js extension imports.
+              const core = await server.ssrLoadModule("@valoric/core");
+              const { generateIR, UI_GENERATION_SYSTEM_PROMPT } = core;
               const { ir } = await generateIR(UI_GENERATION_SYSTEM_PROMPT, prompt, { apiKey });
               res.setHeader("Content-Type", "application/json");
               res.setHeader("Access-Control-Allow-Origin", "*");

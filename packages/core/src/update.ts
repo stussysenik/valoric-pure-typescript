@@ -129,7 +129,7 @@ export function update(model: Model, message: Msg): UpdateResult {
         prompt: "",
         chatStreaming: true,
       };
-      return { model: next, effect: none };
+      return { model: next, effect: generateUI(text) };
     }
 
     case "ChatReceive": {
@@ -217,6 +217,9 @@ export function update(model: Model, message: Msg): UpdateResult {
       for (const evt of result.events) {
         kernel = kernel.append(evt);
       }
+      // If generation was triggered from chat, add an assistant confirmation
+      // and auto-switch to workspace so the user sees the preview immediately.
+      const fromChat = model.chatStreaming;
       const next: Model = {
         ...model,
         genActive: false,
@@ -229,6 +232,11 @@ export function update(model: Model, message: Msg): UpdateResult {
         kernel,
         document: kernel.fold(),
         genError: null,
+        chatStreaming: false,
+        chatMessages: fromChat
+          ? [...model.chatMessages, { id: chatId(), role: "assistant" as const, content: "Generated! Viewing in workspace.", timestamp: Date.now() }]
+          : model.chatMessages,
+        section: fromChat ? "workspace" as const : model.section,
       };
       return { model: next, effect: afterMutation(next) };
     }
