@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MemoryKernel } from "../src/memory-kernel.js";
-import { canonicalState } from "../src/types.js";
+import { MemoryKernel } from "../src/memory-kernel.ts";
+import { canonicalState } from "../src/types.ts";
 
 test("append + fold: set writes i64 fields into the folded state", () => {
   const k = MemoryKernel.empty()
