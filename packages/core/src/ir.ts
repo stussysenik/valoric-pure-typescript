@@ -27,7 +27,8 @@ export type IRNode =
   | IRSpacer
   | IRIcon
   | IRStack
-  | IRGrid;
+  | IRGrid
+  | IRSurface;
 
 export interface IRDocument {
   readonly id: string;
@@ -120,6 +121,41 @@ export interface IRGrid {
   readonly children: readonly IRNode[];
 }
 
+/**
+ * NURBS surface — the precision tier of the detailness spectrum.
+ *
+ * A NURBS (Non-Uniform Rational B-Spline) surface is defined by:
+ *   - A 2D grid of control points (each with x, y, z, w — w is the weight)
+ *   - Two knot vectors (u and v directions)
+ *   - Two polynomial degrees (u and v directions)
+ *
+ * The surface is evaluated using the Cox-de Boor recursion (in @valoric/geometry)
+ * and tessellated to a triangle mesh for rendering.
+ *
+ * For HCI: the user manipulates sparse weighted handles; the dense surface is
+ * always a derived fold. This is the geometry analog of state = fold(ledger).
+ *
+ * Blender is the authoring surface for these; Valoric owns the web emit.
+ */
+export interface IRSurfaceControlPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly w: number;
+}
+
+export interface IRSurface {
+  readonly kind: "surface";
+  readonly id: string;
+  readonly degreeU: number;
+  readonly degreeV: number;
+  readonly knotsU: readonly number[];
+  readonly knotsV: readonly number[];
+  readonly controlPoints: readonly IRSurfaceControlPoint[];
+  readonly segmentsU: number;
+  readonly segmentsV: number;
+}
+
 // ---------------------------------------------------------------------------
 // Style — every value is a token reference, never a raw hex/px. The token
 // is resolved at compile time by the active theme. This is what makes the
@@ -147,7 +183,7 @@ export interface IRStyle {
 export type IRNodeKind = IRNode["kind"];
 
 export const IR_KINDS: readonly IRNodeKind[] = [
-  "frame", "text", "button", "image", "input", "spacer", "icon", "stack", "grid",
+  "frame", "text", "button", "image", "input", "spacer", "icon", "stack", "grid", "surface",
 ];
 
 // ---------------------------------------------------------------------------
@@ -166,8 +202,8 @@ import type { KernelEvent } from "@valoric/kernel";
  * This is a pure morphism: IRDocument → KernelEvent[]. No kernel state,
  * no side effects — just a fold over the IR tree.
  */
-export function irToEvents(doc: IRDocument): readonly Omit<KernelEvent, "seq">[] {
-  const events: Omit<KernelEvent, "seq">[] = [];
+export function irToEvents(doc: IRDocument): readonly Omit<KernelEvent, "seq" | "id">[] {
+  const events: Omit<KernelEvent, "seq" | "id">[] = [];
   let counter = 0;
 
   function visit(node: IRNode): void {
@@ -246,6 +282,15 @@ export function irToEvents(doc: IRDocument): readonly Omit<KernelEvent, "seq">[]
         for (const child of node.children) visit(child);
         break;
       }
+      case "surface": {
+        // NURBS surface — a 3D primitive. Emits a lightweight node marker;
+        // the dense geometry is a fold over the control points in the
+        // Three.js emit target, not a kernel event. The canvas renders it
+        // in the 3D viewport, not the 2D workspace.
+        events.push({ t: seq, writer: "golem", kind: "set", path: `${base}/kind`, fields: { v: hash("surface") } });
+        events.push({ t: seq, writer: "golem", kind: "set", path: `${base}/name`, fields: { v: hash(node.id) } });
+        break;
+      }
       default: {
         // Exhaustiveness guard — if a new node kind is added to the union
         // without a handler above, this is a compile error.
@@ -296,7 +341,8 @@ function isIRNodeRaw(x: unknown): x is IRNode {
   return typeof r.kind === "string" && typeof r.id === "string" &&
     (r.kind === "frame" || r.kind === "text" || r.kind === "button" ||
      r.kind === "image" || r.kind === "input" || r.kind === "spacer" ||
-     r.kind === "icon" || r.kind === "stack" || r.kind === "grid");
+     r.kind === "icon" || r.kind === "stack" || r.kind === "grid" ||
+     r.kind === "surface");
 }
 
 // ---------------------------------------------------------------------------

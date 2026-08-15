@@ -19,6 +19,7 @@
   "dependencies": {
     "@valoric/tokens": "workspace:*",
     "@valoric/kernel": "workspace:*",
+    "@valoric/geometry": "workspace:*",
     "effect": "^3.22.1",
     "xstate": "^5.32.5"
   }

@@ -3,6 +3,7 @@ import { MemoryKernel, type KernelEvent } from "@valoric/kernel";
 import { renderViewTree } from "./dom-renderer.js";
 import { SDFCanvas } from "./sdf-canvas.js";
 import { examples } from "./examples.js";
+import { SyncManager } from "./sync-manager.js";
 
 // SDF canvas instance — created once, re-attached on every render.
 let sdfCanvas: SDFCanvas | null = null;
@@ -63,6 +64,51 @@ document.documentElement.dataset.theme = engine!.current().themeMode;
 if (!loadKernel()) {
   for (const evt of seedEvents()) engine!.dispatch(evt);
 }
+
+// Initialize sync manager for real-time multiplayer.
+const urlParams = new URLSearchParams(window.location.search);
+const roomId = urlParams.get('room') ?? 'default-room';
+const userId = crypto.randomUUID();
+const userName = `User ${userId.slice(0, 4)}`;
+
+const syncManager = new SyncManager({
+  url: 'ws://localhost:4647',
+  room: roomId,
+  clientId: userId,
+  userName,
+  engine: {
+    dispatch: (msg: any) => engine!.dispatch(msg),
+    current: () => engine!.current(),
+  },
+  onPresenceChange: (clients) => {
+    console.log('Presence:', clients);
+    updatePresenceUI(clients);
+  },
+});
+syncManager.start();
+
+function updatePresenceUI(clients: readonly any[]) {
+  let presenceEl = document.getElementById('presence-indicator');
+  if (!presenceEl) {
+    presenceEl = document.createElement('div');
+    presenceEl.id = 'presence-indicator';
+    presenceEl.style.cssText = 'position:fixed;top:8px;right:8px;display:flex;gap:4px;z-index:1000;';
+    document.body.appendChild(presenceEl);
+  }
+  presenceEl.innerHTML = clients.map(c => 
+    `<div style="width:32px;height:32px;border-radius:50%;background:${c.color || '#666'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;" title="${c.name || c.clientId}">${(c.name || '?').slice(0,2)}</div>`
+  ).join('');
+}
+
+// Wrap dispatch to sync local changes.
+const originalDispatch = engine!.dispatch.bind(engine);
+(engine as any).dispatch = (msg: any) => {
+  originalDispatch(msg);
+  // Only sync if the message produces kernel events.
+  if (msg.type === 'DocumentSet' || msg.type === 'DocumentRemove' || msg.type === 'Propose' || msg.type === 'GenIRReady' || msg.type === 'DiffApply') {
+    syncManager.syncLocalChanges();
+  }
+};
 
 // Wire data-action buttons.
 document.addEventListener("click", (e) => {
@@ -140,7 +186,8 @@ document.addEventListener("click", (e) => {
       engine.dispatch({ type: "GenStart" });
       break;
     case "load-example": {
-      const exampleId = target.getAttribute("data-example-id");
+      const actionEl = target.closest("[data-action]");
+      const exampleId = actionEl?.getAttribute("data-example-id");
       const example = examples.find((e) => e.id === exampleId);
       if (example) {
         const result = buildGenerationResult(example.doc);

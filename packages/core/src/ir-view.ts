@@ -93,6 +93,8 @@ function node(n: IRNode): ViewTree {
     case "input": return input(n);
     case "spacer": return spacer(n);
     case "icon": return icon(n);
+    case "surface":
+      return { kind: "node", tag: "div", attrs: { class: "surface-placeholder", title: `NURBS surface: ${n.id}` }, children: [{ kind: "node", tag: "span", attrs: { class: "surface-icon" }, children: [{ kind: "text", value: "◈" }] }, { kind: "node", tag: "span", attrs: { class: "surface-label" }, children: [{ kind: "text", value: ` ${n.id}` }] }] };
     default: { const _x: never = n; throw new Error(`unhandled IR: ${JSON.stringify(_x)}`); }
   }
 }

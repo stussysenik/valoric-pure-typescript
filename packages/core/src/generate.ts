@@ -17,7 +17,7 @@ import { compileIRAll, type IRCompiledOutput } from "./compile-ir.js";
 
 export interface GenerationResult {
   readonly ir: IRDocument;
-  readonly events: readonly Omit<import("@valoric/kernel").KernelEvent, "seq">[];
+  readonly events: readonly Omit<import("@valoric/kernel").KernelEvent, "seq" | "id">[];
   readonly targets: readonly IRCompiledOutput[];
   readonly metadata: IRMetadata;
 }

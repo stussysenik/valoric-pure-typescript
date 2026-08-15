@@ -1,0 +1,20 @@
+{
+  "name": "@valoric/geometry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Geometry kernel — the detailness spectrum made real: lerp, Bézier, NURBS. The fold that turns sparse control points into dense curves and surfaces.",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/*.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

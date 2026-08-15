@@ -16,7 +16,7 @@ export interface IRCompiledOutput {
 export type IRTargetId = "typescript" | "rust" | "swift" | "html" | "jsx";
 
 export interface IRCompileTarget {
-  readonly id: IRTargetId;
+  readonly id: string;
   readonly name: string;
   readonly extension: string;
   readonly compile: (doc: IRDocument) => string;
@@ -92,6 +92,7 @@ function tsFields(node: IRNode): string {
       break;
     case "spacer": break;
     case "icon": break;
+    case "surface": break;
     default: {
       const _x: never = node;
       void _x;
@@ -161,6 +162,8 @@ function compileJSXNode(node: IRNode, depth: number): string {
       return `<div style={{ flex: 1 }} />`;
     case "icon":
       return `<span className="icon icon-${node.name}" />`;
+    case "surface":
+      return `{/* NURBS surface: ${node.id} — 3D, not rendered in 2D */}`;
     default: {
       const _x: never = node;
       void _x;
@@ -276,6 +279,8 @@ function compileHTMLNode(node: IRNode, depth: number): string {
       return `${indent}<div data-id="${node.id}" style="flex:1;"></div>`;
     case "icon":
       return `${indent}<span data-id="${node.id}" class="icon icon-${node.name}"></span>`;
+    case "surface":
+      return `${indent}<!-- NURBS surface: ${node.id} — 3D, not rendered in 2D -->`;
     default: {
       const _x: never = node;
       void _x;

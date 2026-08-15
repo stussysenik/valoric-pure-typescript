@@ -13,8 +13,10 @@
   "dependencies": {
     "@valoric/core": "workspace:*",
     "@valoric/css": "workspace:*",
+    "@valoric/geometry": "workspace:*",
     "@valoric/kernel": "workspace:*",
     "@valoric/sdf": "workspace:*",
+    "@valoric/sync": "workspace:*",
     "@valoric/tokens": "workspace:*"
   },
   "devDependencies": {

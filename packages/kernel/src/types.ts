@@ -10,6 +10,8 @@ export type Writer = "human" | "golem" | "import";
 export type EventKind = "set" | "mark_open" | "mark_close" | "remove";
 
 export interface KernelEvent {
+  /** Globally unique event ID (UUID v4). Used for CRDT deduplication. */
+  readonly id: string;
   readonly seq: number;
   readonly t: number;
   readonly writer: Writer;

@@ -27,7 +27,7 @@ export interface Kernel {
   readonly backend: "memory" | "wasm";
 
   /** Append one event, yielding a fresh kernel. The log is append-only. */
-  append(evt: Omit<KernelEvent, "seq">): Kernel;
+  append(evt: Omit<KernelEvent, "seq" | "id">): Kernel;
 
   /** Append-only event log, oldest first. */
   readonly events: readonly KernelEvent[];

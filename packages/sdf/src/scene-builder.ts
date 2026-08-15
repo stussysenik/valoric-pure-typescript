@@ -85,6 +85,15 @@ function buildNode(node: IRNode, x: number, y: number, w: number, h: number): Sc
     case "input": return inputToShape(node, x, y, w, h);
     case "spacer": return spacerToShape(node, x, y, w, h);
     case "icon": return iconToShape(node, x, y, w, h);
+    case "surface":
+      return shape({
+        id: node.id,
+        x, y, w, h,
+        shape: "rect",
+        cornerRadius: 4,
+        fill: null,
+        border: { color: { r: 0.4, g: 0.6, b: 1, a: 0.5 }, width: 1 },
+      });
     default: {
       const _x: never = node;
       throw new Error(`unhandled IR node: ${JSON.stringify(_x)}`);

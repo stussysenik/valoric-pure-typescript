@@ -77,9 +77,10 @@ export class MemoryKernel implements Kernel {
     return out.reverse();
   }
 
-  append(evt: Omit<KernelEvent, "seq">): Kernel {
+  append(evt: Omit<KernelEvent, "seq" | "id">): Kernel {
     const seq = this.log.length;
-    const full: KernelEvent = { ...evt, seq };
+    const id = crypto.randomUUID();
+    const full: KernelEvent = { ...evt, seq, id };
     return new MemoryKernel([...this.log, full], this.history, this.head, this.cursor, this.logCursor + 1);
   }
 
@@ -158,15 +159,14 @@ export class MemoryKernel implements Kernel {
   }
 
   merge(other: Kernel): Kernel {
-    // Deterministic union by (seq, writer, path) — convergence. Both logs
-    // are seq-ordered; dedupe shared prefixes, append the tail.
+    // Deterministic union by event ID — convergence. Both logs are
+    // seq-ordered; dedupe by event ID (globally unique), append the tail.
     const merged = [...this.log];
-    const seen = new Set(merged.map((e) => `${e.writer}:${e.path}:${e.seq}`));
+    const seen = new Set(merged.map((e) => e.id));
     for (const e of other.events) {
-      const key = `${e.writer}:${e.path}:${e.seq}`;
-      if (!seen.has(key)) {
+      if (!seen.has(e.id)) {
         merged.push(e);
-        seen.add(key);
+        seen.add(e.id);
       }
     }
     return MemoryKernel.withLog(merged, this.history, this.head, this.cursor);

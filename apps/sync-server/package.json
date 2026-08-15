@@ -1,0 +1,13 @@
+{
+  "name": "sync-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "WebSocket sync relay server — the B2B multiplayer moat.",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.21.3"
+  }
+}
