@@ -5,6 +5,7 @@
 
 import type { EventKind, Writer } from "@valoric/kernel";
 import type { GenerationLength, GenerationMode, GenerationScope, SectionName } from "./model.js";
+import type { GenerationResult } from "./generate.js";
 
 export type Msg =
   | { readonly type: "SetPrompt"; readonly text: string }
@@ -39,7 +40,10 @@ export type Msg =
   | { readonly type: "HistoryFilter"; readonly filter: string }
   | { readonly type: "HistorySelect"; readonly id: string | null }
   | { readonly type: "ElementRemove"; readonly id: string }
-  | { readonly type: "ExportSelect"; readonly target: import("./compile.js").TargetId };
+  | { readonly type: "ExportSelect"; readonly target: import("./compile.js").TargetId }
+  | { readonly type: "SetGenPrompt"; readonly text: string }
+  | { readonly type: "GenIRReady"; readonly result: GenerationResult }
+  | { readonly type: "GenError"; readonly error: string };
 
 export function msg(type: Msg["type"], rest?: Omit<Msg, "type">): Msg {
   return { type, ...rest } as Msg;

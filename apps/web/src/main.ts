@@ -1,25 +1,51 @@
 import { Engine, seedEvents } from "@valoric/core";
-import { MemoryKernel } from "@valoric/kernel";
+import { MemoryKernel, type KernelEvent } from "@valoric/kernel";
 import { renderViewTree } from "./dom-renderer.js";
 
-const kernel = MemoryKernel.empty();
+// Load saved log from localStorage, or start fresh.
+function loadKernel() {
+  try {
+    const saved = localStorage.getItem("valoric-log");
+    if (saved) {
+      const { events } = JSON.parse(saved) as { events: readonly KernelEvent[] };
+      if (events.length > 0) {
+        return MemoryKernel.fromEvents(events);
+      }
+    }
+  } catch { /* corrupt data — start fresh */ }
+  return null;
+}
 
-const engine = new Engine({
+const kernel = loadKernel() ?? MemoryKernel.empty();
+
+let engine: Engine | null = null;
+engine = new Engine({
   kernel,
   runtime: {
     persist: async (log: string) => {
       try { localStorage.setItem("valoric-log", log); } catch { /* noop */ }
     },
     now: () => performance.now(),
+    // No llmApiKey here — the browser calls /api/generate which proxies
+    // to Cerebras server-side. The key stays in .env.local, never shipped
+    // to the client.
+    dispatch: () => {}, // injected by engine
   },
   onRender: (tree) => {
     const root = document.getElementById("app");
     if (root) renderViewTree(root, tree);
+    // Sync the model's themeMode to the html element so :root selectors resolve.
+    if (engine) document.documentElement.dataset.theme = engine.current().themeMode;
   },
 });
 
-// Seed the document with demo events on startup.
-for (const evt of seedEvents()) engine.dispatch(evt);
+// Set the initial theme on page load.
+document.documentElement.dataset.theme = engine!.current().themeMode;
+
+// Seed the document with demo events on startup only if no saved data.
+if (!loadKernel()) {
+  for (const evt of seedEvents()) engine!.dispatch(evt);
+}
 
 // Wire data-action buttons.
 document.addEventListener("click", (e) => {
@@ -28,19 +54,23 @@ document.addEventListener("click", (e) => {
   if (!action) return;
   switch (action) {
     case "chat-send":
-      engine.dispatch({ type: "ChatSend" });
+      engine!.dispatch({ type: "ChatSend" });
       break;
     case "chat-clear":
-      engine.dispatch({ type: "ChatClear" });
+      engine!.dispatch({ type: "ChatClear" });
       break;
     case "toggle-theme":
-      engine.dispatch({ type: "ToggleTheme" });
+      engine!.dispatch({ type: "ToggleTheme" });
+      break;
+    case "new-project":
+      localStorage.removeItem("valoric-log");
+      window.location.reload();
       break;
     case "toggle-sidebar":
-      engine.dispatch({ type: "ToggleSidebar" });
+      engine!.dispatch({ type: "ToggleSidebar" });
       break;
     case "undo":
-      engine.dispatch({ type: "Undo" });
+      engine!.dispatch({ type: "Undo" });
       break;
     case "redo":
       engine.dispatch({ type: "Redo" });
@@ -122,6 +152,8 @@ document.addEventListener("input", (e) => {
   const bind = target.getAttribute("data-bind");
   if (bind === "prompt") {
     engine.dispatch({ type: "SetPrompt", text: target.value });
+  } else if (bind === "gen-prompt") {
+    engine.dispatch({ type: "SetGenPrompt", text: target.value });
   } else if (bind === "history-filter") {
     engine.dispatch({ type: "HistoryFilter", filter: target.value });
   } else if (bind === "diff-original" || bind === "diff-modified") {

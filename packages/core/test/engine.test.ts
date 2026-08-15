@@ -143,7 +143,7 @@ test("view: export surface renders target tabs with the compiled source", () => 
   const flat = JSON.stringify(tree);
   assert.match(flat, /"data-region":"export-tabs"/, "renders the target tabs");
   assert.match(flat, /"data-region":"export-output"/, "renders the output panel");
-  assert.match(flat, /"data-logo":"typescript"/, "renders a language logo badge");
+  assert.match(flat, /lang-logo-ts/, "renders a language logo badge");
   assert.match(flat, /"data-action":"export-select"/, "renders target selectors");
 });
 

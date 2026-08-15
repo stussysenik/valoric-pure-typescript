@@ -5,6 +5,8 @@
 
 import type { KernelState } from "@valoric/kernel";
 import type { ThemeMode } from "@valoric/tokens";
+import type { IRDocument, IRMetadata } from "./ir.js";
+import type { IRCompiledOutput } from "./compile-ir.js";
 
 export type SectionName = "workspace" | "chat" | "generate" | "diff" | "history" | "export";
 
@@ -93,6 +95,18 @@ export interface Model {
   readonly historySelected: string | null;
   /** Active compilation target in the export view. */
   readonly exportTarget: import("./compile.js").TargetId;
+  /** Prompt input bound to the Generate doorway. */
+  readonly genPrompt: string;
+  /** The generated IR document — the categorical kernel output. Null until a generation completes. */
+  readonly irDoc: IRDocument | null;
+  /** Compiled outputs for every target, derived from irDoc. */
+  readonly irTargets: readonly IRCompiledOutput[];
+  /** Metadata about the generated IR (node count, kinds, depth). */
+  readonly irMetadata: IRMetadata | null;
+  /** Raw JSON string of the generated IR — for the inspector/debug view. */
+  readonly irRawJson: string;
+  /** The last generation error, or null. */
+  readonly genError: string | null;
 }
 
 export const DEFAULT_STAGES: readonly GenStage[] = [
@@ -129,5 +143,11 @@ export function initModel(kernel: import("@valoric/kernel").Kernel): Model {
     historyFilter: "",
     historySelected: null,
     exportTarget: "typescript",
+    genPrompt: "",
+    irDoc: null,
+    irTargets: [],
+    irMetadata: null,
+    irRawJson: "",
+    genError: null,
   };
 }

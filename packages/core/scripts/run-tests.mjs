@@ -30,6 +30,7 @@ execSync(
     "tsc",
     join(here, "../test/engine.test.ts"),
     join(here, "../test/compile.test.ts"),
+    join(here, "../test/ir-view.test.ts"),
     "--outDir",
     tmp,
     "--rootDir",
@@ -85,7 +86,7 @@ for (const m of ["effect", "xstate"]) {
 // Run the compiled tests.
 try {
   execSync(
-    `node --test ${join(tmp, "test", "engine.test.js")} ${join(tmp, "test", "compile.test.js")}`,
+    `node --test ${join(tmp, "test", "engine.test.js")} ${join(tmp, "test", "compile.test.js")} ${join(tmp, "test", "ir-view.test.js")}`,
     { cwd: tmp, stdio: "inherit" },
   );
 } finally {

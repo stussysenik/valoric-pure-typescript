@@ -31,7 +31,13 @@ export class Engine {
 
   constructor(opts: EngineOptions) {
     this.model = initModel(opts.kernel);
-    this.runtime = opts.runtime;
+    // Inject dispatch into the runtime so async effects (LLM generation)
+    // have a channel back to the model. The shell's runtime may already
+    // provide one (for testing); otherwise the engine wires its own.
+    this.runtime = {
+      ...opts.runtime,
+      dispatch: opts.runtime.dispatch ?? ((msg: Msg) => this.dispatch(msg)),
+    };
     this.onRender = opts.onRender;
     // Under exactOptionalPropertyTypes, `onMsg?: T` is type `T` (undefined
     // not in the union), so we normalize to a concrete no-op default here.

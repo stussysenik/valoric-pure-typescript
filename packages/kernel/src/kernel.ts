@@ -11,6 +11,11 @@ export interface FoldResult {
   readonly byPath: ReadonlyMap<string, number>;
 }
 
+export interface KernelFactory {
+  empty(): Kernel;
+  fromEvents(events: readonly KernelEvent[]): Kernel;
+}
+
 /**
  * The document kernel port. Every method is pure or returns a fresh kernel
  * (the kernel itself is treated as immutable data — `commit` returns a new

@@ -9,3 +9,6 @@ coverage/
 .cache/
 wasm/pkg/
 *.log
+# TypeScript build artifacts
+**/*.js
+**/*.d.ts

@@ -13,6 +13,8 @@ interface HistoryNode {
   readonly version: Version;
   readonly op: Op;
   readonly parent: number | null;
+  /** The logCursor at the time of this commit — the effective log length. */
+  readonly logCursor: number;
 }
 
 export class MemoryKernel implements Kernel {
@@ -21,16 +23,33 @@ export class MemoryKernel implements Kernel {
   private readonly history: readonly HistoryNode[];
   private readonly head: number;
   private readonly cursor: number;
+  /** How many events in the log are "active" — the effective log length for fold(). */
+  private readonly logCursor: number;
 
-  private constructor(log: readonly KernelEvent[], history: readonly HistoryNode[], head: number, cursor: number) {
+  private constructor(log: readonly KernelEvent[], history: readonly HistoryNode[], head: number, cursor: number, logCursor: number) {
     this.log = log;
     this.history = history;
     this.head = head;
     this.cursor = cursor;
+    this.logCursor = logCursor;
   }
 
   static empty(): MemoryKernel {
-    return new MemoryKernel([], [], -1, -1);
+    return new MemoryKernel([], [], -1, -1, 0);
+  }
+
+  /** Create a kernel from a list of events (for loading from persistence). */
+  static fromEvents(events: readonly KernelEvent[]): MemoryKernel {
+    let k = MemoryKernel.empty();
+    for (const evt of events) {
+      k = k.append(evt) as MemoryKernel;
+    }
+    return k;
+  }
+
+  /** Internal constructor that defaults logCursor to log length. */
+  private static withLog(log: readonly KernelEvent[], history: readonly HistoryNode[], head: number, cursor: number): MemoryKernel {
+    return new MemoryKernel(log, history, head, cursor, log.length);
   }
 
   get events(): readonly KernelEvent[] {
@@ -61,12 +80,12 @@ export class MemoryKernel implements Kernel {
   append(evt: Omit<KernelEvent, "seq">): Kernel {
     const seq = this.log.length;
     const full: KernelEvent = { ...evt, seq };
-    return new MemoryKernel([...this.log, full], this.history, this.head, this.cursor);
+    return new MemoryKernel([...this.log, full], this.history, this.head, this.cursor, this.logCursor + 1);
   }
 
   fold(): KernelState {
     const nodes = new Map<string, Map<string, number>>();
-    for (const evt of this.log) {
+    for (const evt of this.log.slice(0, this.logCursor)) {
       if (evt.kind === "remove") {
         const node = nodes.get(evt.path);
         if (node && evt.fields && Object.keys(evt.fields).length > 0) {
@@ -98,32 +117,31 @@ export class MemoryKernel implements Kernel {
 
   commit(name: string, op: Op): Kernel {
     const version: Version = { id: `${this.history.length}:${name}`, label: name, opName: name };
-    const node: HistoryNode = { version, op, parent: this.head };
+    const node: HistoryNode = { version, op, parent: this.head, logCursor: this.logCursor };
     const history = [...this.history, node];
     const cursor = this.cursor + 1;
-    return new MemoryKernel(this.log, history, cursor, cursor);
+    return new MemoryKernel(this.log, history, cursor, cursor, this.logCursor);
   }
 
   undo(): { kernel: Kernel; undone: string | null } {
     if (!this.canUndo) return { kernel: this, undone: null };
     const node = this.history[this.cursor]!;
-    return { kernel: new MemoryKernel(this.log, this.history, node.parent ?? -1, this.cursor - 1), undone: node.op.name };
+    const parent = node.parent ?? -1;
+    const parentLogCursor = parent >= 0 ? this.history[parent]!.logCursor : 0;
+    return { kernel: new MemoryKernel(this.log, this.history, parent, this.cursor - 1, parentLogCursor), undone: node.op.name };
   }
 
   redo(): { kernel: Kernel; redone: string | null } {
     if (!this.canRedo) return { kernel: this, redone: null };
     const next = this.cursor + 1;
     const node = this.history[next]!;
-    return { kernel: new MemoryKernel(this.log, this.history, next, next), redone: node.op.name };
+    return { kernel: new MemoryKernel(this.log, this.history, next, next, node.logCursor), redone: node.op.name };
   }
 
   stateAt(versionId: string): KernelState | null {
     const idx = this.history.findIndex((h) => h.version.id === versionId);
     if (idx < 0) return null;
-    // Reconstruct the log slice this version committed. The history journal
-    // tracks op event-counts; rebuild by replaying events [0, opBoundary).
-    let bound = 0;
-    for (let i = 0; i <= idx; i++) bound += this.history[i]!.op.eventCount;
+    const bound = this.history[idx]!.logCursor;
     const slice = this.log.slice(0, bound);
     return MemoryKernel.replay(slice);
   }
@@ -151,7 +169,7 @@ export class MemoryKernel implements Kernel {
         seen.add(key);
       }
     }
-    return new MemoryKernel(merged, this.history, this.head, this.cursor);
+    return MemoryKernel.withLog(merged, this.history, this.head, this.cursor);
   }
 
   evalAt(path: string, clock: number): number | null {

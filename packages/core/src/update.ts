@@ -7,7 +7,7 @@
 import type { Effect } from "effect";
 import type { Model } from "./model.js";
 import type { Msg } from "./msg.js";
-import { none, afterMutation, type Runtime } from "./effects.js";
+import { none, afterMutation, generateUI, type Runtime } from "./effects.js";
 
 export interface UpdateResult {
   readonly model: Model;
@@ -159,16 +159,6 @@ export function update(model: Model, message: Msg): UpdateResult {
     case "GenSetLength":
       return { model: { ...model, genLength: message.length }, effect: none };
 
-    case "GenStart": {
-      const next: Model = {
-        ...model,
-        genActive: true,
-        genOutput: "",
-        genStages: model.genStages.map((s, i) => ({ ...s, status: i === 0 ? "active" : "pending" })),
-      };
-      return { model: next, effect: none };
-    }
-
     case "GenStageComplete": {
       const idx = model.genStages.findIndex((s) => s.id === message.stage);
       if (idx < 0) return { model, effect: none };
@@ -198,6 +188,57 @@ export function update(model: Model, message: Msg): UpdateResult {
           ...model,
           genActive: false,
           genOutput: "",
+          genStages: model.genStages.map((s) => ({ ...s, status: "pending" as const })),
+          genError: null,
+        },
+        effect: none,
+      };
+
+    case "SetGenPrompt":
+      return { model: { ...model, genPrompt: message.text }, effect: none };
+
+    case "GenStart": {
+      const prompt = model.genPrompt.trim();
+      if (!prompt) return { model, effect: none };
+      const next: Model = {
+        ...model,
+        genActive: true,
+        genOutput: "",
+        genError: null,
+        genStages: model.genStages.map((s, i) => ({ ...s, status: i === 0 ? "active" : "pending" })),
+      };
+      return { model: next, effect: generateUI(prompt) };
+    }
+
+    case "GenIRReady": {
+      const result = message.result;
+      // Apply the IR's kernel events to the document so the canvas renders the generated UI.
+      let kernel = model.kernel;
+      for (const evt of result.events) {
+        kernel = kernel.append(evt);
+      }
+      const next: Model = {
+        ...model,
+        genActive: false,
+        genOutput: `Generated ${result.metadata.nodeCount} nodes (${result.metadata.kinds.join(", ")})`,
+        genStages: model.genStages.map((s) => ({ ...s, status: "complete" as const })),
+        irDoc: result.ir,
+        irTargets: result.targets,
+        irMetadata: result.metadata,
+        irRawJson: JSON.stringify(result.ir, null, 2),
+        kernel,
+        document: kernel.fold(),
+        genError: null,
+      };
+      return { model: next, effect: afterMutation(next) };
+    }
+
+    case "GenError":
+      return {
+        model: {
+          ...model,
+          genActive: false,
+          genError: message.error,
           genStages: model.genStages.map((s) => ({ ...s, status: "pending" as const })),
         },
         effect: none,
