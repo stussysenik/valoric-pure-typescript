@@ -13,7 +13,7 @@ export interface IRCompiledOutput {
   readonly source: string;
 }
 
-export type IRTargetId = "typescript" | "rust" | "swift" | "html" | "jsx";
+export type IRTargetId = "typescript" | "rust" | "swift" | "html" | "jsx" | "three";
 
 export interface IRCompileTarget {
   readonly id: string;
@@ -294,15 +294,18 @@ function compileHTMLNode(node: IRNode, depth: number): string {
 // event (the TARGET_ORDER map must list it).
 // ---------------------------------------------------------------------------
 
+import { THREE_TARGET } from "./compile-three.js";
+
 export const IR_TARGETS: Readonly<Record<IRTargetId, IRCompileTarget>> = {
   typescript: TS,
   jsx: JSX,
   rust: RUST,
   swift: SWIFT,
   html: HTML,
+  three: THREE_TARGET,
 };
 
-export const IR_TARGET_ORDER: readonly IRTargetId[] = ["typescript", "jsx", "rust", "swift", "html"];
+export const IR_TARGET_ORDER: readonly IRTargetId[] = ["typescript", "jsx", "rust", "swift", "html", "three"];
 
 /** Compile an IR document to every target. Pure. */
 export function compileIRAll(doc: IRDocument): readonly IRCompiledOutput[] {

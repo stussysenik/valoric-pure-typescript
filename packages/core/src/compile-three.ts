@@ -15,8 +15,8 @@
 // + Blender MCP to the web as a target quite soon."
 
 import type { IRCompileTarget } from "./compile-ir.js";
-import { tessellateNurbsSurface, gridToMesh, type Vec4 } from "@valoric/geometry";
 import type { IRDocument, IRNode, IRSurface } from "./ir.js";
+import { tessellateNurbsSurface, gridToMesh, type Vec4 } from "@valoric/geometry";
 
 
 

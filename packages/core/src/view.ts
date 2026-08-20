@@ -13,7 +13,7 @@
 import type { Model } from "./model.js";
 import { interpretAsVisual } from "./visual.js";
 import { compileAll, TARGETS, type TargetId } from "./compile.js";
-import type { IRCompiledOutput } from "./compile-ir.js";
+import type { IRCompiledOutput, IRTargetId } from "./compile-ir.js";
 import { irToViewTree } from "./ir-view.js";
 
 /** A view tree is a plain-data IR: nodes, text, or holes for dynamic content. */
@@ -426,14 +426,16 @@ function historyView(model: Model): readonly ViewTree[] {
   ];
 }
 
-const LOGO: Readonly<Record<TargetId, { readonly monogram: string; readonly cls: string }>> = {
+const LOGO: Readonly<Record<IRTargetId, { readonly monogram: string; readonly cls: string }>> = {
   typescript: { monogram: "TS", cls: "lang-logo-ts" },
+  jsx: { monogram: "JSX", cls: "lang-logo-jsx" },
   rust: { monogram: "Rs", cls: "lang-logo-rs" },
   swift: { monogram: "Sw", cls: "lang-logo-sw" },
   html: { monogram: "H", cls: "lang-logo-html" },
+  three: { monogram: "3D", cls: "lang-logo-three" },
 };
 
-function languageLogo(id: TargetId): ViewTree {
+function languageLogo(id: IRTargetId): ViewTree {
   const logo = LOGO[id];
   return {
     kind: "node",
@@ -446,11 +448,8 @@ function languageLogo(id: TargetId): ViewTree {
 function exportView(model: Model): readonly ViewTree[] {
   // Use IR targets when a generation has happened, otherwise compile kernel state.
   // IR targets are the meaningful output: real component source, not hash-encoded nodes.
-  type ExportOut = { readonly target: TargetId; readonly name: string; readonly source: string };
+  type ExportOut = { readonly target: string; readonly name: string; readonly source: string };
   const irOutputs: readonly ExportOut[] = model.irTargets
-    .filter((o): o is IRCompiledOutput & { target: TargetId } =>
-      o.target === "typescript" || o.target === "rust" || o.target === "swift" || o.target === "html"
-    )
     .map((o) => ({ target: o.target, name: o.name, source: o.source }));
   const fallbackOutputs: readonly ExportOut[] = compileAll(model.document).map((o) => ({ target: o.target, name: o.name, source: o.source }));
   const outputs: readonly ExportOut[] = irOutputs.length > 0 ? irOutputs : fallbackOutputs;
